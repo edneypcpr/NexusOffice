@@ -16,23 +16,33 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Extrair ZIP e executar testes
+      - name: Diagnosticar ZIP e executar projeto
         shell: pwsh
         run: |
+          $ErrorActionPreference = "Stop"
           $zip = "Nexus-Office-Consolidacao-rc4.zip"
-          if (!(Test-Path $zip)) { throw "Arquivo nao encontrado: $zip" }
-          $dest = Join-Path $env:RUNNER_TEMP "nexusoffice"
+          Write-Host "[1] Verificando ZIP: $zip"
+          if (!(Test-Path -LiteralPath $zip -PathType Leaf)) { throw "ZIP ausente: $zip" }
+          $info = Get-Item -LiteralPath $zip
+          Write-Host "[2] ZIP encontrado: $($info.FullName) ($($info.Length) bytes)"
+          $dest = Join-Path $env:RUNNER_TEMP "nexusoffice-diagnostic"
           New-Item -ItemType Directory -Path $dest -Force | Out-Null
-          Expand-Archive -Path $zip -DestinationPath $dest -Force
-          $pkg = Get-ChildItem -Path $dest -Filter package.json -Recurse | Select-Object -First 1
-          if ($null -eq $pkg) { throw "Nenhum package.json encontrado no ZIP" }
+          Write-Host "[3] Extraindo para: $dest"
+          try { Expand-Archive -LiteralPath $zip -DestinationPath $dest -Force -ErrorAction Stop }
+          catch { throw "Falha ao extrair ZIP: $($_.Exception.Message)" }
+          Write-Host "[4] Conteudo extraido:"
+          Get-ChildItem -Path $dest -Recurse -File | Select-Object -First 100 | ForEach-Object { Write-Host $_.FullName }
+          $pkg = Get-ChildItem -Path $dest -Filter package.json -Recurse -File | Select-Object -First 1
+          if ($null -eq $pkg) { throw "Nenhum package.json encontrado após extracao" }
           $projeto = $pkg.Directory.FullName
-          Write-Host "package.json encontrado em: $projeto"
+          Write-Host "[5] package.json encontrado em: $projeto"
           Push-Location $projeto
           try {
-            if (Test-Path "package-lock.json") { npm ci } else { npm install }
+            if (Test-Path -LiteralPath "package-lock.json") { Write-Host "[6] Executando npm ci"; npm ci }
+            else { Write-Host "[6] Executando npm install"; npm install }
             $manifest = Get-Content package.json -Raw | ConvertFrom-Json
-            if ($manifest.scripts.test) { npm test }
-            elseif ($manifest.scripts.build) { npm run build }
+            if ($manifest.scripts.test) { Write-Host "[7] Executando npm test"; npm test }
+            elseif ($manifest.scripts.build) { Write-Host "[7] Executando npm run build"; npm run build }
             else { throw "package.json nao possui script test nem build" }
-          } finally { Pop-Location }
+          } catch { throw "Falha no projeto: $($_.Exception.Message)" }
+          finally { Pop-Location }
