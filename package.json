@@ -1,0 +1,14 @@
+{
+  "name": "nexusoffice-baseline",
+  "version": "0.1.0-p0",
+  "private": true,
+  "type": "module",
+  "description": "Baseline executável P0 para validar o pacote Nexus Office.",
+  "scripts": {
+    "test": "node --test tests/*.mjs",
+    "start": "node src/index.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
