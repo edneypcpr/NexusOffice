@@ -1,1 +1,32 @@
+name: NexusOffice Windows UNO
 
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  verify-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Baixar código
+        uses: actions/checkout@v4
+
+      - name: Verificar estrutura
+        shell: pwsh
+        run: |
+          Get-ChildItem
+          if (!(Test-Path ".\tests")) {
+            throw "Pasta tests ausente no repositório."
+          }
+
+      - name: Instalar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Executar testes JavaScript
+        shell: pwsh
+        run: node --test .\tests\*.mjs
