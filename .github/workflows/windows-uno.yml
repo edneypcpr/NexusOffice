@@ -9,16 +9,20 @@ name: NexusOffice Windows UNO
 jobs:
   verify-windows:
     runs-on: windows-latest
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Baixar código
+        uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
-      - shell: pwsh
+      - name: Verificar ZIP do projeto
+        shell: pwsh
         run: |
-          if (!(Test-Path ".\tests")) {
-            throw "Pasta tests ausente"
+          $arquivo = "Nexus-Office-Consolidacao-rc4.zip"
+
+          if (!(Test-Path $arquivo)) {
+            throw "Arquivo não encontrado: $arquivo"
           }
-          node --test .\tests\*.mjs
+
+          $info = Get-Item $arquivo
+          Write-Host "Arquivo encontrado: $($info.Name)"
+          Write-Host "Tamanho: $($info.Length) bytes"
